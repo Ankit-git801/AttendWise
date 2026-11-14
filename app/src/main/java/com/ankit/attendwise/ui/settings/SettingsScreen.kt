@@ -393,7 +393,6 @@ fun AuthDialog(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
     var isSignUp by remember { mutableStateOf(initialIsSignUp) }
-    var isResetMode by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var successMsg by remember { mutableStateOf<String?>(null) }
@@ -402,10 +401,10 @@ fun AuthDialog(
         appViewModel.syncData()
     }
 
-    val dialogTitle = when {
-        isResetMode -> "Reset Password"
-        isSignUp -> stringResource(R.string.dialog_auth_signup_title)
-        else -> stringResource(R.string.dialog_auth_signin_title)
+    val dialogTitle = if (isSignUp) {
+        stringResource(R.string.dialog_auth_signup_title)
+    } else {
+        stringResource(R.string.dialog_auth_signin_title)
     }
 
     AlertDialog(
@@ -413,14 +412,6 @@ fun AuthDialog(
         title = { Text(dialogTitle) },
         text = {
             Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                if (isResetMode) {
-                    Text(
-                        text = "Enter your registered email and new password to update your account.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
                 if (error != null) {
                     Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
@@ -442,7 +433,7 @@ fun AuthDialog(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it; error = null; successMsg = null },
-                    label = { Text(if (isResetMode) "New Password" else stringResource(R.string.label_password)) },
+                    label = { Text(stringResource(R.string.label_password)) },
                     leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
@@ -458,31 +449,12 @@ fun AuthDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 
-                if (!isResetMode) {
-                    TextButton(
-                        onClick = { isSignUp = !isSignUp; error = null; successMsg = null },
-                        modifier = Modifier.align(Alignment.End),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(if (isSignUp) stringResource(R.string.auth_switch_to_signin) else stringResource(R.string.auth_switch_to_signup))
-                    }
-                }
-
-                if (!isSignUp) {
-                    TextButton(
-                        onClick = {
-                            isResetMode = !isResetMode
-                            error = null
-                            successMsg = null
-                        },
-                        modifier = Modifier.align(Alignment.End),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            if (isResetMode) "Back to Sign In" else stringResource(R.string.auth_forgot_password),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
+                TextButton(
+                    onClick = { isSignUp = !isSignUp; error = null; successMsg = null },
+                    modifier = Modifier.align(Alignment.End),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text(if (isSignUp) stringResource(R.string.auth_switch_to_signin) else stringResource(R.string.auth_switch_to_signup))
                 }
             }
         },
@@ -492,10 +464,10 @@ fun AuthDialog(
             val userNotFoundError = stringResource(R.string.error_user_not_found)
             val authFailedError = stringResource(R.string.error_auth_failed)
             
-            val buttonText = when {
-                isResetMode -> "Reset Password"
-                isSignUp -> stringResource(R.string.action_sign_up)
-                else -> stringResource(R.string.action_sign_in)
+            val buttonText = if (isSignUp) {
+                stringResource(R.string.action_sign_up)
+            } else {
+                stringResource(R.string.action_sign_in)
             }
 
             Button(
@@ -508,17 +480,7 @@ fun AuthDialog(
                     error = null
                     successMsg = null
 
-                    if (isResetMode) {
-                        appViewModel.resetPassword(email, password) { success, msg ->
-                            isLoading = false
-                            if (success) {
-                                successMsg = msg
-                                isResetMode = false
-                            } else {
-                                error = msg
-                            }
-                        }
-                    } else if (isSignUp) {
+                    if (isSignUp) {
                         appViewModel.signUpWithEmail(email, password) { success, msg ->
                             isLoading = false
                             if (success) {

@@ -67,10 +67,6 @@ class AttendWiseRepository(
         return result
     }
 
-    suspend fun resetPassword(request: ResetPasswordRequest): NetworkResult<Map<String, String>> {
-        return remoteDataSource.resetPassword(request)
-    }
-
     suspend fun getCurrentUser() = remoteDataSource.getCurrentUser()
 
     suspend fun updateCurrentUser(request: UpdateUserRequest): NetworkResult<UserDto> {
@@ -258,7 +254,6 @@ class AttendWiseRepository(
         }
         return result
     }
-
     suspend fun updateSubject(subject: Subject): NetworkResult<SubjectDto> {
         localDataSource.upsertSubject(subject)
         val result = remoteDataSource.updateSubject(subject.id, subject.toUpdateRequest())

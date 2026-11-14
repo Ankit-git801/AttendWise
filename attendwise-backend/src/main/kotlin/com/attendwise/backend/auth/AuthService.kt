@@ -60,9 +60,13 @@ class AuthService(
         return userRepository.save(updatedUser).toResponse()
     }
 
-    fun resetPassword(request: ResetPasswordRequest): Map<String, String> {
-        val user = userRepository.findByEmail(request.email)
-            .orElseThrow { IllegalArgumentException("No account found with this email address") }
+    fun changePassword(userId: String, request: ChangePasswordRequest): Map<String, String> {
+        val user = userRepository.findById(userId)
+            .orElseThrow { NoSuchElementException("User not found") }
+
+        if (!passwordEncoder.matches(request.currentPassword, user.passwordHash)) {
+            throw IllegalArgumentException("Current password is incorrect")
+        }
 
         val updatedUser = user.copy(
             passwordHash = passwordEncoder.encode(request.newPassword)

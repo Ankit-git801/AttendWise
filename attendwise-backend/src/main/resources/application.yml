@@ -8,7 +8,7 @@ spring:
 
 jwt:
   secret: ${JWT_SECRET:your-very-long-and-secure-jwt-secret-key-placeholder}
-  expiration: ${JWT_EXPIRATION:315360000000} # 10 years in milliseconds
+  expiration: ${JWT_EXPIRATION:2592000000} # 30 days in milliseconds
 
 server:
   port: ${PORT:8080}

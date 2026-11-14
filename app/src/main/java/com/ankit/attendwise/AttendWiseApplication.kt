@@ -35,6 +35,12 @@ class AttendWiseApplication : Application() {
             }
         }
 
+        // Token expired or rejected by the server: drop the session so the user is asked to sign in again.
+        // Local data and queued changes stay on the device.
+        RetrofitClient.onSessionExpired = {
+            applicationScope.launch { sessionManager.clearSession() }
+        }
+
         // Initialize Repository
         val database = AppDatabase.getDatabase(this)
         val localDataSource = LocalDataSource(database.attendanceDao(), database.pendingOperationDao())

@@ -22,9 +22,12 @@ class AuthController(
         return ResponseEntity.ok(authService.login(request))
     }
 
-    @PostMapping("/reset-password")
-    fun resetPassword(@Valid @RequestBody request: ResetPasswordRequest): ResponseEntity<Map<String, String>> {
-        return ResponseEntity.ok(authService.resetPassword(request))
+    @PostMapping("/change-password")
+    fun changePassword(
+        @AuthenticationPrincipal userId: String,
+        @Valid @RequestBody request: ChangePasswordRequest
+    ): ResponseEntity<Map<String, String>> {
+        return ResponseEntity.ok(authService.changePassword(userId, request))
     }
 
     @GetMapping("/me")

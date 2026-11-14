@@ -1,6 +1,7 @@
 package com.attendwise.backend
 
 import com.attendwise.backend.auth.AuthResponse
+import com.attendwise.backend.auth.ChangePasswordRequest
 import com.attendwise.backend.auth.LoginRequest
 import com.attendwise.backend.auth.RegisterRequest
 import com.attendwise.backend.user.UserRepository
@@ -90,7 +91,7 @@ class AuthIntegrationTest {
     @Test
     fun `test unauthorized access rejection`() {
         mockMvc.get("/api/auth/me")
-            .andExpect { status { isForbidden() } } // Spring Security default for unauthenticated is often 403 or 401 depending on config
+            .andExpect { status { isUnauthorized() } }
     }
 
     @Test
@@ -123,5 +124,70 @@ class AuthIntegrationTest {
         }.andExpect {
             status { isUnauthorized() }
         }
+    }
+
+    @Test
+    fun `test password cannot be changed without authentication`() {
+        registerAndGetToken("victim@example.com", "password123")
+
+        // The old open endpoint must no longer accept an email + new password from anyone
+        mockMvc.post("/api/auth/reset-password") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"victim@example.com","newPassword":"hacked123"}"""
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+
+        mockMvc.post("/api/auth/change-password") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(ChangePasswordRequest("password123", "hacked123"))
+        }.andExpect {
+            status { isUnauthorized() }
+        }
+
+        val user = userRepository.findByEmail("victim@example.com").get()
+        assertTrue(passwordEncoder.matches("password123", user.passwordHash))
+    }
+
+    @Test
+    fun `test change password requires the current password`() {
+        val token = registerAndGetToken("me@example.com", "password123")
+
+        // Wrong current password is rejected and nothing changes
+        mockMvc.post("/api/auth/change-password") {
+            header("Authorization", "Bearer $token")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(ChangePasswordRequest("wrong-password", "newpassword123"))
+        }.andExpect {
+            status { isBadRequest() }
+        }
+        assertTrue(passwordEncoder.matches("password123", userRepository.findByEmail("me@example.com").get().passwordHash))
+
+        // Correct current password updates the hash
+        mockMvc.post("/api/auth/change-password") {
+            header("Authorization", "Bearer $token")
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(ChangePasswordRequest("password123", "newpassword123"))
+        }.andExpect {
+            status { isOk() }
+        }
+
+        mockMvc.post("/api/auth/login") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(LoginRequest("me@example.com", "newpassword123"))
+        }.andExpect {
+            status { isOk() }
+        }
+    }
+
+    private fun registerAndGetToken(email: String, password: String): String {
+        val result = mockMvc.post("/api/auth/register") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(RegisterRequest(email, password, "Test User"))
+        }.andExpect {
+            status { isCreated() }
+        }.andReturn()
+
+        return objectMapper.readValue(result.response.contentAsString, AuthResponse::class.java).token
     }
 }

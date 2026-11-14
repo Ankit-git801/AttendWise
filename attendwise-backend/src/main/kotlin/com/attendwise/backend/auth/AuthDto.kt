@@ -32,10 +32,9 @@ data class UpdateUserRequest(
     val name: String
 )
 
-data class ResetPasswordRequest(
-    @field:NotBlank(message = "Email is required")
-    @field:Email(message = "Invalid email format")
-    val email: String,
+data class ChangePasswordRequest(
+    @field:NotBlank(message = "Current password is required")
+    val currentPassword: String,
 
     @field:NotBlank(message = "New password is required")
     @field:Size(min = 6, message = "Password must be at least 6 characters")

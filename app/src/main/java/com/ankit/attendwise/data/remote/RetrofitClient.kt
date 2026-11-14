@@ -17,12 +17,20 @@ object RetrofitClient {
         authToken = token
     }
 
+    // Invoked when the server rejects our token (expired or invalid) so the app can sign the user out
+    var onSessionExpired: (() -> Unit)? = null
+
     private val authInterceptor = Interceptor { chain ->
+        val token = authToken
         val requestBuilder = chain.request().newBuilder()
-        authToken?.let {
+        token?.let {
             requestBuilder.addHeader("Authorization", "Bearer $it")
         }
-        chain.proceed(requestBuilder.build())
+        val response = chain.proceed(requestBuilder.build())
+        if (token != null && response.code == 401) {
+            onSessionExpired?.invoke()
+        }
+        response
     }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
