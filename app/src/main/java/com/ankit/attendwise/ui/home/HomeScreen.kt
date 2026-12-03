@@ -906,8 +906,8 @@ fun SubjectCard(subjectWithAttendance: SubjectWithAttendance, bunkAnalysis: Bunk
 @Composable
 fun BunkAnalysisText(analysis: BunkAnalysis) {
     val text = when {
-        analysis.classesToBunk > 0 -> stringResource(R.string.bunk_safe, analysis.classesToBunk)
-        analysis.classesToAttend > 0 -> stringResource(R.string.bunk_risk, analysis.classesToAttend)
+        analysis.classesToBunk > 0 -> androidx.compose.ui.res.pluralStringResource(R.plurals.bunk_safe, analysis.classesToBunk, analysis.classesToBunk)
+        analysis.classesToAttend > 0 -> androidx.compose.ui.res.pluralStringResource(R.plurals.bunk_risk, analysis.classesToAttend, analysis.classesToAttend)
         else -> stringResource(R.string.bunk_on_track)
     }
     val color = if (analysis.classesToBunk > 0) SuccessGreen else if (analysis.classesToAttend > 0) ErrorRed else MaterialTheme.colorScheme.primary

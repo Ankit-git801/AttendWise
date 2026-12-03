@@ -19,7 +19,7 @@ import java.util.Base64
 class TimetableService(
     private val objectMapper: ObjectMapper,
     @Value("\${gemini.api-key:}") private val apiKey: String,
-    @Value("\${gemini.model:gemini-2.5-flash}") private val model: String
+    @Value("\${gemini.model:gemini-flash-latest}") private val model: String
 ) {
     private val logger = LoggerFactory.getLogger(TimetableService::class.java)
 
@@ -97,9 +97,14 @@ Rules:
                 ?: throw IllegalStateException("Empty response from AI service.")
         } catch (e: RestClientResponseException) {
             logger.error("Gemini call failed: {} {}", e.statusCode, e.responseBodyAsString.take(500))
+            val code = e.statusCode.value()
             throw IllegalStateException(
-                if (e.statusCode.value() == 429) "AI service is busy right now. Please try again in a minute."
-                else "AI service could not read the timetable. Please try again."
+                when (code) {
+                    429 -> "AI service is busy right now. Please try again in a minute."
+                    400, 401, 403 -> "AI is misconfigured on the server (Gemini $code: check GEMINI_API_KEY)."
+                    404 -> "AI model '$model' is not available (Gemini 404: set GEMINI_MODEL on the server)."
+                    else -> "AI service could not read the timetable (Gemini $code). Please try again."
+                }
             )
         }
 

@@ -37,8 +37,14 @@
     <string name="class_cancelled">Class Cancelled</string>
 
     <!-- Bunk Analysis -->
-    <string name="bunk_safe">You can bunk %1$d classes.</string>
-    <string name="bunk_risk">Attend next %1$d classes.</string>
+    <plurals name="bunk_safe">
+        <item quantity="one">You can bunk %1$d class.</item>
+        <item quantity="other">You can bunk %1$d classes.</item>
+    </plurals>
+    <plurals name="bunk_risk">
+        <item quantity="one">Attend the next class.</item>
+        <item quantity="other">Attend next %1$d classes.</item>
+    </plurals>
     <string name="bunk_on_track">On track!</string>
 
     <!-- Home Screen -->
