@@ -19,7 +19,8 @@ import java.util.Base64
 class TimetableService(
     private val objectMapper: ObjectMapper,
     @Value("\${gemini.api-key:}") private val apiKey: String,
-    @Value("\${gemini.model:gemini-flash-latest}") private val model: String
+    @Value("\${gemini.model:gemini-2.5-flash}") private val model: String,
+    @Value("\${gemini.fallback-model:gemini-flash-latest}") private val fallbackModel: String
 ) {
     private val logger = LoggerFactory.getLogger(TimetableService::class.java)
 
@@ -93,14 +94,7 @@ Rules:
         )
 
         val raw: JsonNode = try {
-            restClient.post()
-                .uri("/v1beta/models/{model}:generateContent", model)
-                .header("x-goog-api-key", apiKey)
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(body)
-                .retrieve()
-                .body(JsonNode::class.java)
-                ?: throw IllegalStateException("Empty response from AI service.")
+            callWithRetry(body)
         } catch (e: RestClientResponseException) {
             logger.error("Gemini call failed: {} {}", e.statusCode, e.responseBodyAsString.take(500))
             val code = e.statusCode.value()
@@ -112,7 +106,7 @@ Rules:
             }.take(160).ifBlank { "check GEMINI_API_KEY" }
             throw IllegalStateException(
                 when (code) {
-                    429 -> "AI service is busy right now. Please try again in a minute."
+                    429, 500, 503 -> "AI service is busy right now. Please try again in a minute."
                     400, 401, 403 -> "AI is misconfigured on the server (Gemini $code: $reason)"
                     404 -> "AI model '$model' is not available (Gemini 404: set GEMINI_MODEL on the server)."
                     else -> "AI service could not read the timetable (Gemini $code). Please try again."
@@ -150,6 +144,34 @@ Rules:
             )
             else -> clean
         }
+    }
+
+    /**
+     * Gemini models are sometimes overloaded (500/503). Retry the configured model once,
+     * then try the fallback model before giving up.
+     */
+    private fun callWithRetry(body: Any): JsonNode {
+        val models = listOf(model, model, fallbackModel)
+        var last: RestClientResponseException? = null
+        for ((attempt, m) in models.withIndex()) {
+            try {
+                return restClient.post()
+                    .uri("/v1beta/models/{model}:generateContent", m)
+                    .header("x-goog-api-key", apiKey)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(body)
+                    .retrieve()
+                    .body(JsonNode::class.java)
+                    ?: throw IllegalStateException("Empty response from AI service.")
+            } catch (e: RestClientResponseException) {
+                val code = e.statusCode.value()
+                if (code != 500 && code != 503) throw e
+                logger.warn("Gemini {} overloaded ({}), attempt {}", m, code, attempt + 1)
+                last = e
+                Thread.sleep(1500L * (attempt + 1))
+            }
+        }
+        throw last!!
     }
 
     /** Drop anything malformed and de-duplicate, so the app only ever receives valid sessions. */

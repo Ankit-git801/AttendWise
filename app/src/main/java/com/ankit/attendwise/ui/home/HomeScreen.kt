@@ -401,91 +401,60 @@ fun ExtraClassDialog(
 
 @Composable
 fun GreetingCard(userName: String, currentDate: LocalDate) {
-    // REACIVE HOUR: Re-calculated whenever the 30-second heartbeat fires
-    val currentHour = remember(currentDate) { Calendar.getInstance().get(Calendar.HOUR_OF_DAY) }
-    val greetingInfo = getGreetingInfo(currentHour)
-    
-    val date = remember(currentDate) { 
-        currentDate.format(DateTimeFormatter.ofPattern("EEE, MMM d")) 
-    }
-
-    val greetingPeriod = when (currentHour) {
-        in 4..11 -> "Morning"
-        in 12..16 -> "Afternoon"
-        else -> "Evening"
-    }
+    // Simple day + date header (replaces the old time-of-day greeting banner)
+    val dayName = remember(currentDate) { currentDate.format(DateTimeFormatter.ofPattern("EEEE")) }
+    val fullDate = remember(currentDate) { currentDate.format(DateTimeFormatter.ofPattern("d MMMM yyyy")) }
+    val dayNumber = remember(currentDate) { currentDate.dayOfMonth.toString() }
+    val monthShort = remember(currentDate) { currentDate.format(DateTimeFormatter.ofPattern("MMM")).uppercase() }
 
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(168.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Brush.linearGradient(colors = greetingInfo.gradientColors))
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Decorative glow circles
-            Box(
-                Modifier
-                    .size(180.dp)
-                    .align(Alignment.TopEnd)
-                    .offset(x = 60.dp, y = (-70).dp)
-                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
-            )
-            Box(
-                Modifier
-                    .size(110.dp)
-                    .align(Alignment.BottomEnd)
-                    .offset(x = (-40).dp, y = 50.dp)
-                    .background(Color.White.copy(alpha = 0.08f), CircleShape)
-            )
-            Icon(
-                imageVector = greetingInfo.icon,
-                contentDescription = stringResource(R.string.content_desc_greeting_icon),
-                modifier = Modifier
-                    .size(96.dp)
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 20.dp),
-                tint = Color.White.copy(alpha = 0.92f)
-            )
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = dayName,
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                Text(
+                    text = fullDate,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
             Column(
                 modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 24.dp, end = 120.dp),
+                    .size(64.dp)
+                    .background(
+                        Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)),
+                        RoundedCornerShape(18.dp)
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = "Good $greetingPeriod",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = Color.White.copy(alpha = 0.9f),
-                    fontFamily = PoppinsFamily
+                    text = monthShort,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
                 Text(
-                    text = userName.ifEmpty { stringResource(R.string.greeting_student) },
-                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
+                    text = dayNumber,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = 24.sp, lineHeight = 26.sp),
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    fontFamily = PoppinsFamily,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    color = MaterialTheme.colorScheme.onPrimary
                 )
-                Spacer(modifier = Modifier.height(10.dp))
-                Surface(
-                    color = Color.White.copy(alpha = 0.22f),
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        text = date,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
-                        maxLines = 1
-                    )
-                }
             }
         }
     }
