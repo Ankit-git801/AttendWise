@@ -236,28 +236,4 @@
     <string name="perm_exact_alarm_title">Permission Required</string>
     <string name="perm_exact_alarm_text">This app needs permission to set precise alarms for class reminders. Please enable \'Alarms &amp; reminders\' in the settings.</string>
 
-    <!-- AI timetable import -->
-    <string name="ai_import_title">AI Timetable Import</string>
-    <string name="ai_import_entry">Import timetable with AI</string>
-    <string name="ai_import_entry_subtitle">Upload a photo or PDF and build your whole week</string>
-    <string name="ai_import_headline">Build your week in seconds</string>
-    <string name="ai_import_body">Upload a photo, screenshot or PDF of your weekly timetable. AI reads every class, you review it, and AttendWise sets up all subjects and reminders.</string>
-    <string name="ai_import_pick">Upload timetable</string>
-    <string name="ai_import_tips">Tips: keep the whole grid in frame, avoid glare, and make sure day names and times are visible.</string>
-    <string name="ai_import_reading">Reading your timetable…</string>
-    <string name="ai_import_reading_sub">This can take up to a minute the first time.</string>
-    <string name="ai_import_review_title">Review what AI found</string>
-    <string name="ai_import_review_sub">Untick anything wrong, rename subjects, or remove single classes before saving.</string>
-    <string name="ai_import_apply">Create %1$d subjects</string>
-    <string name="ai_import_try_again">Try another file</string>
-    <string name="ai_import_done_title">Your week is ready</string>
-    <string name="ai_import_done_body">Added %1$d new subjects and %2$d weekly classes.</string>
-    <string name="ai_import_done_skipped">%1$d classes were skipped because they overlap classes you already have.</string>
-    <string name="ai_import_view_week">View weekly schedule</string>
-    <string name="ai_import_manual">Prefer typing? Add subjects manually</string>
-    <string name="ai_error_sign_in">Sign in from Settings to use AI import. Your timetable is read securely on the AttendWise server.</string>
-    <string name="ai_error_nothing_found">Couldn\'t find any classes in that file. Try a clearer photo.</string>
-    <string name="ai_error_generic">Something went wrong. Please try again.</string>
-    <string name="ai_error_file">Couldn\'t open that file.</string>
-    <string name="ai_error_too_large">That PDF is too large. Please use one under 10 MB.</string>
 </resources>

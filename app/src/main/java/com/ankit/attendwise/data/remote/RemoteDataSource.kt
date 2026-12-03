@@ -29,9 +29,6 @@ class RemoteDataSource(private val api: AttendWiseApi) {
     suspend fun updateAttendance(id: String, request: UpdateAttendanceRequest) = safeApiCall { api.updateAttendance(id, request) }
     suspend fun deleteAttendance(id: String) = safeApiCall { api.deleteAttendance(id) }
 
-    // AI
-    suspend fun parseTimetable(request: TimetableParseRequest) = safeApiCall { api.parseTimetable(request) }
-
     // Statistics
     suspend fun getOverallStatistics() = safeApiCall { api.getOverallStatistics() }
     suspend fun getSubjectStatistics(subjectId: String) = safeApiCall { api.getSubjectStatistics(subjectId) }

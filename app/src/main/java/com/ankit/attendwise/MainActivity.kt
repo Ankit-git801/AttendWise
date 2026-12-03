@@ -296,9 +296,6 @@ fun AppNavigation(
         composable("weekly_schedule") {
             WeeklyScheduleScreen(navController = navController, appViewModel = appViewModel)
         }
-        composable("ai_import") {
-            com.ankit.attendwise.ui.aiimport.AiImportScreen(navController = navController, appViewModel = appViewModel)
-        }
     }
 }
 

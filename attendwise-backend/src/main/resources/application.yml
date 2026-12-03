@@ -12,10 +12,3 @@ jwt:
 
 server:
   port: ${PORT:8080}
-  tomcat:
-    max-swallow-size: 25MB
-
-gemini:
-  api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-2.5-flash}
-  fallback-model: ${GEMINI_FALLBACK_MODEL:gemini-flash-latest}

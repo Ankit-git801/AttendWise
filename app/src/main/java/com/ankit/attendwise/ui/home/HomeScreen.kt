@@ -215,16 +215,6 @@ fun HomeScreen(navController: NavController, appViewModel: AppViewModel) {
                     onActionClick = { navController.navigate("add_subject") }
                 )
             }
-            item {
-                FilledTonalButton(
-                    onClick = { navController.navigate("ai_import") },
-                    modifier = Modifier.fillMaxWidth().height(52.dp)
-                ) {
-                    Icon(Icons.Default.AutoAwesome, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.ai_import_entry))
-                }
-            }
         } else {
             items(subjectsWithAttendance, key = { it.subject.id }) { subjectWithAttendance ->
                 SubjectCard(

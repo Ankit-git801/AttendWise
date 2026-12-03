@@ -379,10 +379,6 @@ class AttendWiseRepository(
         localDataSource.insertAttendanceRecords(records)
     }
 
-    // --- AI TIMETABLE ---
-    suspend fun parseTimetable(mimeType: String, base64: String): NetworkResult<TimetableParseResponse> =
-        remoteDataSource.parseTimetable(TimetableParseRequest(mimeType, base64))
-
     // --- STATISTICS ---
     fun getOverallStatisticsFlowLocal(): Flow<AttendanceStatistics> = localDataSource.getOverallStatisticsFlow()
     suspend fun getTotalClassesForSubjectLocal(subjectId: String): Int = localDataSource.getTotalClassesForSubject(subjectId)
