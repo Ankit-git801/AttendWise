@@ -19,5 +19,9 @@ data class ParsedSubject(
 )
 
 data class TimetableParseResponse(
-    val subjects: List<ParsedSubject>
+    val subjects: List<ParsedSubject> = emptyList(),
+    /** false when the upload is not a class timetable (selfie, notes, blurry/cropped photo...) */
+    val isTimetable: Boolean = true,
+    /** Human-readable explanation when nothing usable was found */
+    val message: String? = null
 )

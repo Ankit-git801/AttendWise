@@ -1,5 +1,6 @@
 package com.ankit.attendwise.ui.onboarding
 
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
@@ -87,12 +88,23 @@ fun OnboardingScreen(appViewModel: AppViewModel, onComplete: () -> Unit) {
                 visible = visible.value,
                 enter = fadeIn(tween(1000)) + expandVertically(tween(1000))
             ) {
-                Icon(
-                    imageVector = Icons.Default.Face,
-                    contentDescription = null,
-                    modifier = Modifier.size(100.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                // App logo: same layers as the launcher icon
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(androidx.compose.foundation.shape.RoundedCornerShape(36.dp))
+                ) {
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.ankit.attendwise.R.drawable.ic_launcher_background),
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize()
+                    )
+                    androidx.compose.foundation.Image(
+                        painter = androidx.compose.ui.res.painterResource(com.ankit.attendwise.R.drawable.ic_launcher_fg),
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize()
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(32.dp))

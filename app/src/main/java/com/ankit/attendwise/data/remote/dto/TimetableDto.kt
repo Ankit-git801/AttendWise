@@ -23,5 +23,7 @@ data class ParsedSubjectDto(
 
 @Keep
 data class TimetableParseResponse(
-    val subjects: List<ParsedSubjectDto>
+    val subjects: List<ParsedSubjectDto>?,
+    val isTimetable: Boolean? = true,
+    val message: String? = null
 )

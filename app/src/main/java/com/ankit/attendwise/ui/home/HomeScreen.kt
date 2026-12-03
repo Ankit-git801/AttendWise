@@ -64,25 +64,25 @@ fun getGreetingInfo(hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
         in 4..11 -> GreetingInfo(
             R.string.greeting_morning,
             Icons.Default.WbSunny,
-            listOf(Color(0xFFFE8C00), Color(0xFFF83600))
+            listOf(Color(0xFFF59E0B), Color(0xFFEC4899))
         )
         // Afternoon: 12:00 PM - 4:59 PM
         in 12..16 -> GreetingInfo(
             R.string.greeting_afternoon,
             Icons.Default.WbCloudy,
-            listOf(Color(0xFF89F7FE), Color(0xFF66A6FF))
+            listOf(Color(0xFF0EA5E9), Color(0xFF6366F1))
         )
         // Evening: 5:00 PM - 7:59 PM
         in 17..19 -> GreetingInfo(
             R.string.greeting_evening,
             Icons.Default.WbTwilight,
-            listOf(Color(0xFF654EA3), Color(0xFFEAAFC8))
+            listOf(Color(0xFF7C3AED), Color(0xFFDB2777))
         )
         // Night: 8:00 PM - 3:59 AM
         else -> GreetingInfo(
             R.string.greeting_evening,
             Icons.Default.NightsStay,
-            listOf(Color(0xFF232526), Color(0xFF414345))
+            listOf(Color(0xFF312E81), Color(0xFF4F46E5), Color(0xFF0891B2))
         )
     }
 }
@@ -418,63 +418,72 @@ fun GreetingCard(userName: String, currentDate: LocalDate) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(180.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent)
+            .height(168.dp),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Brush.linearGradient(colors = greetingInfo.gradientColors))
-                .padding(24.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
+            // Decorative glow circles
+            Box(
+                Modifier
+                    .size(180.dp)
+                    .align(Alignment.TopEnd)
+                    .offset(x = 60.dp, y = (-70).dp)
+                    .background(Color.White.copy(alpha = 0.10f), CircleShape)
+            )
+            Box(
+                Modifier
+                    .size(110.dp)
+                    .align(Alignment.BottomEnd)
+                    .offset(x = (-40).dp, y = 50.dp)
+                    .background(Color.White.copy(alpha = 0.08f), CircleShape)
+            )
+            Icon(
+                imageVector = greetingInfo.icon,
+                contentDescription = stringResource(R.string.content_desc_greeting_icon),
+                modifier = Modifier
+                    .size(96.dp)
+                    .align(Alignment.CenterEnd)
+                    .padding(end = 20.dp),
+                tint = Color.White.copy(alpha = 0.92f)
+            )
+            Column(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 24.dp, end = 120.dp),
+                verticalArrangement = Arrangement.Center
             ) {
-                Icon(
-                    imageVector = greetingInfo.icon,
-                    contentDescription = stringResource(R.string.content_desc_greeting_icon),
-                    modifier = Modifier.size(80.dp),
-                    tint = Color.White.copy(alpha = 0.9f)
+                Text(
+                    text = "Good $greetingPeriod",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color.White.copy(alpha = 0.9f),
+                    fontFamily = PoppinsFamily
                 )
-                
-                Spacer(modifier = Modifier.width(20.dp))
-                
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
+                Text(
+                    text = userName.ifEmpty { stringResource(R.string.greeting_student) },
+                    style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    fontFamily = PoppinsFamily,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    color = Color.White.copy(alpha = 0.22f),
+                    shape = RoundedCornerShape(50)
                 ) {
                     Text(
-                        text = "Good",
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontFamily = PoppinsFamily
-                    )
-                    Text(
-                        text = greetingPeriod,
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontFamily = PoppinsFamily
-                    )
-                    Text(
-                        text = userName.ifEmpty { stringResource(R.string.greeting_student) },
-                        style = MaterialTheme.typography.headlineSmall.copy(fontSize = 26.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontFamily = PoppinsFamily,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
                         text = date,
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp),
-                        color = Color.White.copy(alpha = 0.85f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp),
+                        maxLines = 1
                     )
                 }
             }
@@ -496,9 +505,9 @@ fun EmptyState(
             .padding(vertical = 16.dp),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier
@@ -574,17 +583,24 @@ fun QuickActionCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.primary)
-            Spacer(modifier = Modifier.height(8.dp))
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = title, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,

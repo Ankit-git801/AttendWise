@@ -881,7 +881,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
             }
             _timetableImport.value = when (val result = repository.parseTimetable(mimeType, base64)) {
                 is NetworkResult.Success -> {
-                    val subjects = result.data.subjects.mapIndexedNotNull { i, s ->
+                    val subjects = result.data.subjects.orEmpty().mapIndexedNotNull { i, s ->
                         val sessions = s.sessions.mapNotNull { ses ->
                             val day = dayMap[ses.day.uppercase()] ?: return@mapNotNull null
                             val (sh, sm) = hm(ses.start) ?: return@mapNotNull null
@@ -890,7 +890,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         }
                         if (s.name.isBlank() || sessions.isEmpty()) null else ImportSubject(i, s.name.trim(), sessions)
                     }
-                    if (subjects.isEmpty()) TimetableImportState.Failed(getApplication<Application>().getString(R.string.ai_error_nothing_found))
+                    if (subjects.isEmpty()) TimetableImportState.Failed(
+                        result.data.message?.takeIf { it.isNotBlank() }
+                            ?: getApplication<Application>().getString(R.string.ai_error_nothing_found)
+                    )
                     else TimetableImportState.Review(subjects)
                 }
                 is NetworkResult.Error -> TimetableImportState.Failed(extractServerError(result.message))

@@ -129,7 +129,7 @@
     <string name="theme_system">System Default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="about_text">AttendWise v1.0\nCopyright Â© 2026 Ankit. All rights reserved.</string>
+    <string name="about_text">AttendWise v1.0\nCopyright © 2026 Ankit. All rights reserved.</string>
     <string name="dialog_sign_out_title">Sign Out</string>
     <string name="dialog_sign_out_text">Are you sure you want to sign out? Your local data will be cleared, but your cloud backup will remain safe.</string>
     <string name="dialog_auth_signup_title">Create Account</string>
@@ -145,7 +145,7 @@
     <string name="error_wrong_password">Wrong password. Please try again.</string>
     <string name="error_user_not_found">No account found with this email.</string>
     <string name="error_auth_failed">Authentication failed</string>
-    <string name="backup_status_syncing">Syncing with cloudâ€¦</string>
+    <string name="backup_status_syncing">Syncing with cloud…</string>
     <string name="backup_status_account">Account: %1$s. Data is automatically synced with the cloud.</string>
     <string name="backup_status_no_account">Connect an account to backup your data across devices.</string>
     <string name="action_connect_account">Connect Account</string>
@@ -244,7 +244,7 @@
     <string name="ai_import_body">Upload a photo, screenshot or PDF of your weekly timetable. AI reads every class, you review it, and AttendWise sets up all subjects and reminders.</string>
     <string name="ai_import_pick">Upload timetable</string>
     <string name="ai_import_tips">Tips: keep the whole grid in frame, avoid glare, and make sure day names and times are visible.</string>
-    <string name="ai_import_reading">Reading your timetableâ€¦</string>
+    <string name="ai_import_reading">Reading your timetable…</string>
     <string name="ai_import_reading_sub">This can take up to a minute the first time.</string>
     <string name="ai_import_review_title">Review what AI found</string>
     <string name="ai_import_review_sub">Untick anything wrong, rename subjects, or remove single classes before saving.</string>

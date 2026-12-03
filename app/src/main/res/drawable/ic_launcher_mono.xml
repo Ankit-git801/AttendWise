@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Monochrome layer for Android 13+ themed icons (alpha only, so outline + check) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FF000000" android:strokeWidth="4" android:fillColor="#00000000"
+        android:pathData="M38,38h32a5,5 0,0 1,5 5v29a5,5 0,0 1,-5 5h-32a5,5 0,0 1,-5 -5v-29a5,5 0,0 1,5 -5z" />
+    <path android:fillColor="#FF000000"
+        android:pathData="M42,31h4v9h-4zM62,31h4v9h-4z" />
+    <path android:strokeColor="#FF000000" android:strokeWidth="6"
+        android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M42,60l8,8l16,-17" />
+</vector>

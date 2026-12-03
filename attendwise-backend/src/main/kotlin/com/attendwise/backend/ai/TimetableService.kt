@@ -41,6 +41,12 @@ class TimetableService(
 You are reading a student's weekly class timetable (a photo, screenshot or PDF).
 Extract every recurring class and return JSON only.
 
+First decide whether the file really is a weekly class timetable / routine.
+If it is NOT (e.g. a selfie, notes page, exam schedule with dates only, random document),
+or it is too blurry/cropped to read days and times, set "isTimetable" to false,
+return "subjects": [] and put a short reason for the student in "message"
+(e.g. "This looks like a page of notes, not a timetable."). Never invent classes.
+
 Rules:
 - One entry per distinct subject. Merge sessions of the same subject (same course name or code) into that entry.
 - Use a clean, human-readable subject name (e.g. "Data Structures" rather than "DS-LEC-A"). If only a code is shown, use the code.
@@ -50,7 +56,7 @@ Rules:
 - start and end are 24-hour "HH:mm". Infer AM/PM from context (college classes are normally 07:00-20:00).
 - A cell spanning several consecutive periods is ONE session from the first start to the last end.
 - If the timetable shows period numbers with a time header row, use those times.
-- If nothing readable is found, return {"subjects": []}.
+- If it is a timetable but nothing readable is found, return isTimetable true, empty subjects and a message.
 """
     }
 
@@ -98,10 +104,16 @@ Rules:
         } catch (e: RestClientResponseException) {
             logger.error("Gemini call failed: {} {}", e.statusCode, e.responseBodyAsString.take(500))
             val code = e.statusCode.value()
+            // Gemini's own reason (e.g. "API key not valid") - it never echoes the key itself
+            val reason = try {
+                objectMapper.readTree(e.responseBodyAsString).path("error").path("message").asText("")
+            } catch (parseError: Exception) {
+                ""
+            }.take(160).ifBlank { "check GEMINI_API_KEY" }
             throw IllegalStateException(
                 when (code) {
                     429 -> "AI service is busy right now. Please try again in a minute."
-                    400, 401, 403 -> "AI is misconfigured on the server (Gemini $code: check GEMINI_API_KEY)."
+                    400, 401, 403 -> "AI is misconfigured on the server (Gemini $code: $reason)"
                     404 -> "AI model '$model' is not available (Gemini 404: set GEMINI_MODEL on the server)."
                     else -> "AI service could not read the timetable (Gemini $code). Please try again."
                 }
@@ -113,7 +125,10 @@ Rules:
         if (text.isNullOrBlank()) {
             val reason = raw.path("promptFeedback").path("blockReason").asText("")
             logger.warn("Gemini returned no text. blockReason={}", reason)
-            throw IllegalArgumentException("Couldn't find a timetable in that file. Try a clearer photo.")
+            return TimetableParseResponse(
+                isTimetable = false,
+                message = "Couldn't read a timetable from that file. Try a clear, straight photo of the full grid."
+            )
         }
 
         val parsed = try {
@@ -122,7 +137,19 @@ Rules:
             logger.warn("Unparseable Gemini output: {}", text.take(500))
             throw IllegalStateException("AI returned an unreadable result. Please try again.")
         }
-        return sanitize(parsed)
+        val clean = sanitize(parsed)
+        return when {
+            !clean.isTimetable -> clean.copy(
+                subjects = emptyList(),
+                message = clean.message?.takeIf { it.isNotBlank() }
+                    ?: "This doesn't look like a class timetable. Upload a photo or PDF of your weekly timetable."
+            )
+            clean.subjects.isEmpty() -> clean.copy(
+                message = clean.message?.takeIf { it.isNotBlank() }
+                    ?: "No classes with clear days and times were found. Try a sharper photo of the full timetable."
+            )
+            else -> clean
+        }
     }
 
     /** Drop anything malformed and de-duplicate, so the app only ever receives valid sessions. */
@@ -141,7 +168,9 @@ Rules:
             }
         }
         return TimetableParseResponse(
-            merged.values
+            isTimetable = input.isTimetable,
+            message = input.message?.trim()?.take(200),
+            subjects = merged.values
                 .filter { it.second.isNotEmpty() }
                 .map { (name, sessions) ->
                     ParsedSubject(name, sessions.sortedWith(compareBy({ DAYS.indexOf(it.day) }, { it.start })))
@@ -162,6 +191,8 @@ Rules:
     private fun responseSchema() = mapOf(
         "type" to "OBJECT",
         "properties" to mapOf(
+            "isTimetable" to mapOf("type" to "BOOLEAN"),
+            "message" to mapOf("type" to "STRING", "description" to "Short reason shown to the student when nothing usable was found"),
             "subjects" to mapOf(
                 "type" to "ARRAY",
                 "items" to mapOf(
@@ -185,6 +216,6 @@ Rules:
                 )
             )
         ),
-        "required" to listOf("subjects")
+        "required" to listOf("isTimetable", "subjects")
     )
 }
