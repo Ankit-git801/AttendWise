@@ -103,12 +103,12 @@ class DataApiIntegrationTest {
         val subResult = mockMvc.post("/api/subjects") {
             header("Authorization", "Bearer $tokenUser1")
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(SubjectRequest("Physics"))
+            content = objectMapper.writeValueAsString(SubjectRequest(name = "Physics"))
         }.andReturn()
         val subjectId = objectMapper.readValue(subResult.response.contentAsString, SubjectResponse::class.java).id
 
         // 1. Create Schedule
-        val schedRequest = ScheduleRequest(subjectId, 1, 10, 0, 11, 0)
+        val schedRequest = ScheduleRequest(null, subjectId, 1, 10, 0, 11, 0)
         val schedResult = mockMvc.post("/api/subjects/$subjectId/schedules") {
             header("Authorization", "Bearer $tokenUser1")
             contentType = MediaType.APPLICATION_JSON
@@ -119,7 +119,7 @@ class DataApiIntegrationTest {
         val scheduleId = objectMapper.readValue(schedResult.response.contentAsString, ScheduleResponse::class.java).id
 
         // 2. Create Attendance
-        val attRequest = AttendanceRequest(subjectId, scheduleId, 19000L, true, "Good class")
+        val attRequest = AttendanceRequest(null, subjectId, scheduleId, 19000L, true, "Good class")
         mockMvc.post("/api/attendance") {
             header("Authorization", "Bearer $tokenUser1")
             contentType = MediaType.APPLICATION_JSON
@@ -147,7 +147,7 @@ class DataApiIntegrationTest {
         mockMvc.post("/api/subjects/${sub1.id}/schedules") {
             header("Authorization", "Bearer $tokenUser2")
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(ScheduleRequest(sub1.id, 1, 9, 0, 10, 0))
+            content = objectMapper.writeValueAsString(ScheduleRequest(null, sub1.id, 1, 9, 0, 10, 0))
         }.andExpect {
             status { isForbidden() }
         }

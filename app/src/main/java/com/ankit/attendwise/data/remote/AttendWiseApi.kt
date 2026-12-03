@@ -65,6 +65,10 @@ interface AttendWiseApi {
     @DELETE("api/attendance/{id}")
     suspend fun deleteAttendance(@Path("id") id: String): Response<Unit>
 
+    // AI timetable import
+    @POST("api/ai/timetable")
+    suspend fun parseTimetable(@Body request: TimetableParseRequest): Response<TimetableParseResponse>
+
     // Statistics
     @GET("api/statistics")
     suspend fun getOverallStatistics(): Response<OverallStatisticsDto>

@@ -16,7 +16,15 @@ val PoppinsFamily = FontFamily(
 )
 
 // Define the updated Typography using the Poppins font
+private val Base = Typography()
+
 val Typography = Typography(
+    displayLarge = Base.displayLarge.copy(fontFamily = PoppinsFamily, fontWeight = FontWeight.Bold),
+    displayMedium = Base.displayMedium.copy(fontFamily = PoppinsFamily, fontWeight = FontWeight.Bold),
+    displaySmall = Base.displaySmall.copy(fontFamily = PoppinsFamily, fontWeight = FontWeight.Bold),
+    headlineLarge = Base.headlineLarge.copy(fontFamily = PoppinsFamily, fontWeight = FontWeight.Bold),
+    headlineMedium = Base.headlineMedium.copy(fontFamily = PoppinsFamily, fontWeight = FontWeight.SemiBold),
+    bodySmall = Base.bodySmall.copy(fontFamily = PoppinsFamily),
     headlineSmall = TextStyle(
         fontFamily = PoppinsFamily,
         fontWeight = FontWeight.SemiBold,

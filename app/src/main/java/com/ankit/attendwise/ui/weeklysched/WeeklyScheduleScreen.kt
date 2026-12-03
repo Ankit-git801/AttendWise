@@ -7,6 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.EventNote
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -36,6 +37,11 @@ fun WeeklyScheduleScreen(navController: NavController, appViewModel: AppViewMode
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { navController.navigate("ai_import") }) {
+                        Icon(Icons.Filled.AutoAwesome, contentDescription = stringResource(R.string.ai_import_entry))
                     }
                 }
             )
@@ -146,7 +152,12 @@ private fun EmptyScheduleState(navController: NavController, modifier: Modifier 
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Button(onClick = { navController.navigate("add_subject") }) {
+            Button(onClick = { navController.navigate("ai_import") }) {
+                Icon(Icons.Filled.AutoAwesome, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.ai_import_entry))
+            }
+            OutlinedButton(onClick = { navController.navigate("add_subject") }) {
                 Text(stringResource(R.string.action_add_subject))
             }
         }

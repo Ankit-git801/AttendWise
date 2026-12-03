@@ -121,6 +121,12 @@ fun SettingsScreen(navController: NavController, appViewModel: AppViewModel) {
             item {
                 SettingsSectionTitle(stringResource(R.string.section_general))
                 SettingsItem(
+                    title = stringResource(R.string.ai_import_entry),
+                    subtitle = stringResource(R.string.ai_import_entry_subtitle),
+                    icon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = { navController.navigate("ai_import") }
+                )
+                SettingsItem(
                     title = stringResource(R.string.setting_weekly_schedule),
                     subtitle = stringResource(R.string.setting_weekly_schedule_subtitle),
                     icon = { Icon(Icons.Default.DateRange, contentDescription = null) },

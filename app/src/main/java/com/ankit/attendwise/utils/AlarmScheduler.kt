@@ -31,10 +31,13 @@ object AlarmScheduler {
         val isOvernight = targetTime.isBefore(startTime) || (targetTime == startTime)
         
         val now = LocalDateTime.now()
+        // An overnight class that started yesterday is still pending until its end time today,
+        // so search from yesterday; otherwise opening the app after midnight skipped it by a week.
+        val base = if (isOvernight && !forceNextWeek) now.minusDays(1) else now
         var alarmDateTime = if (forceNextWeek) {
             now.with(TemporalAdjusters.next(targetDayOfWeek))
         } else {
-            now.with(TemporalAdjusters.nextOrSame(targetDayOfWeek))
+            base.with(TemporalAdjusters.nextOrSame(targetDayOfWeek))
         }
         
         alarmDateTime = alarmDateTime.with(targetTime)
@@ -101,7 +104,9 @@ object AlarmScheduler {
 
     fun cancelClassAlarm(context: Context, schedule: ClassSchedule) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        // Action must match the scheduled intent, or PendingIntent lookup fails and nothing is cancelled
         val intent = Intent(context, AlarmReceiver::class.java).apply {
+            action = ACTION_CLASS_REMINDER
             putExtra("subject_id", schedule.subjectId)
             putExtra("schedule_id", schedule.id)
         }

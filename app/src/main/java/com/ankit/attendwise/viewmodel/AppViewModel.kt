@@ -116,8 +116,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         if (_isSyncing.value) return // Prevent overlapping syncs
         viewModelScope.launch {
             _isSyncing.value = true
-            repository.syncAll()
-            _isSyncing.value = false
+            try {
+                repository.syncAll()
+            } catch (e: Exception) {
+                Log.e("AppViewModel", "Sync failed: ${e.message}")
+            } finally {
+                // Never leave the flag stuck, or the app would think it is syncing forever
+                _isSyncing.value = false
+            }
         }
     }
 
@@ -393,11 +399,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         isPresent: Boolean,
         note: String
     ) {
-        if (_isSyncing.value) {
-            Log.w("AppViewModel", "Ignored markAttendance call during active cloud sync")
-            return
-        }
-
         // TRACKER: Inform that this notification should be silenced if active
         NotificationProcessingTracker.markAsProcessed(subjectId, scheduleId)
         
@@ -434,16 +435,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
                     // 4. Perform synced update
                     repository.markAttendance(recordIdsToClean, record)
+                    _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
 
                     // 5. Fire-and-forget notification cleanup in the background
                     launch {
                         withContext(NonCancellable) {
                             try {
                                 if (scheduleId.isNotEmpty() && scheduleId != ID_SCHEDULE_MANUAL && scheduleId != ID_SCHEDULE_EXTRA && scheduleId != ID_SCHEDULE_PAST) {
-                                    // EARLY MARKER FIX: Cancel pending alarm if marked before end-time
-                                    repository.getScheduleByIdLocal(scheduleId)?.let { schedule ->
-                                        AlarmScheduler.cancelClassAlarm(getApplication(), schedule)
-                                    }
+                                    // Keep the weekly alarm chain alive; the receiver skips sessions already marked.
                                     NotificationHelper.cancelNotification(getApplication(), scheduleId.hashCode())
                                 } else if (scheduleId == ID_SCHEDULE_MANUAL && date == LocalDate.now()) {
                                     // If marking manual for today, cancel any active notifications for this subject's schedules today
@@ -472,9 +471,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
         val defaultNote = if (isPresent) "Marked Present" else "Marked Absent"
         val note = customNote.ifBlank { defaultNote }
         markAttendance(subjectId, ID_SCHEDULE_MANUAL, date, RecordType.MANUAL, isPresent, note)
-        viewModelScope.launch {
-            _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
-        }
     }
 
     fun updateAttendanceNote(recordId: String, subjectId: String, note: String) {
@@ -509,33 +505,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     fun markDateAsPresent(subjectId: String, scheduleId: String, date: LocalDate, customNote: String = "") {
         val note = customNote.ifBlank { "Marked from App" }
         markAttendance(subjectId, scheduleId, date, RecordType.CLASS, true, note)
-        viewModelScope.launch {
-            _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
-        }
     }
 
     fun markDateAsAbsent(subjectId: String, scheduleId: String, date: LocalDate, customNote: String = "") {
         val note = customNote.ifBlank { "Marked from App" }
         markAttendance(subjectId, scheduleId, date, RecordType.CLASS, false, note)
-        viewModelScope.launch {
-            _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
-        }
     }
 
     fun markDateAsCancelled(subjectId: String, scheduleId: String, date: LocalDate, customNote: String = "") {
         val note = customNote.ifBlank { "Class Cancelled" }
         markAttendance(subjectId, scheduleId, date, RecordType.CANCELLED, false, note)
-        viewModelScope.launch {
-            _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
-        }
     }
 
     fun markDateAsCancelled(subjectId: String, date: LocalDate, customNote: String = "") {
         val note = customNote.ifBlank { "Class Cancelled" }
         markAttendance(subjectId, ID_SCHEDULE_MANUAL, date, RecordType.CANCELLED, false, note)
-        viewModelScope.launch {
-            _attendanceActionFeedback.emit(getApplication<Application>().getString(R.string.feedback_attendance_updated))
-        }
     }
 
     fun addExtraClasses(subjectId: String, date: LocalDate, isPresent: Boolean, count: Int) {
@@ -678,12 +662,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         val allSubjectsList = repository.getAllSubjectsLocal().first()
                         
                         schedulesForDay.forEach { schedule ->
-                            AlarmScheduler.cancelClassAlarm(getApplication(), schedule)
-                            NotificationHelper.cancelNotification(getApplication(), schedule.id.hashCode())
-                            
-                            val subject = allSubjectsList.find { it.id == schedule.subjectId }
-                            if (subject != null) {
-                                AlarmScheduler.scheduleClassAlarm(getApplication(), subject, schedule, forceNextWeek = true)
+                            // Only clear a visible reminder. Moving the alarm here broke today's reminder when a
+                            // future date was marked; AlarmReceiver already skips holidays and re-arms itself.
+                            if (date == LocalDate.now()) {
+                                NotificationHelper.cancelNotification(getApplication(), schedule.id.hashCode())
                             }
                         }
                     }
@@ -839,7 +821,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                                     it.subjectId == subject.id
                         }
                         ScheduleWithSubject(schedule, subject, record, isLive = false, isCompleted = false, effectiveDate = tomorrowDate)
-                    }.sortedBy { it.schedule.startHour }.toList()
+                    }.sortedWith(compareBy({ it.schedule.startHour }, { it.schedule.startMinute })).toList()
 
                     return@combine Pair(true, tomorrowList) // true = Tomorrow
                 }
@@ -857,9 +839,138 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
                         allSubjects.find { it.id == schedule.subjectId }?.let { subject ->
                             ScheduleWithSubject(schedule, subject, isLive = false, isCompleted = false)
                         }
-                    }.sortedBy { it.schedule.startHour }.toList()
+                    }.sortedWith(compareBy({ it.schedule.startHour }, { it.schedule.startMinute })).toList()
             }
         }
+    }
+
+    // ---------------- AI TIMETABLE IMPORT ----------------
+
+    sealed interface TimetableImportState {
+        data object Idle : TimetableImportState
+        data object Reading : TimetableImportState
+        data class Review(val subjects: List<ImportSubject>) : TimetableImportState
+        data class Failed(val message: String) : TimetableImportState
+        data class Done(val subjects: Int, val classes: Int, val skipped: Int) : TimetableImportState
+    }
+
+    data class ImportSession(val dayOfWeek: Int, val startHour: Int, val startMinute: Int, val endHour: Int, val endMinute: Int)
+    data class ImportSubject(val key: Int, val name: String, val sessions: List<ImportSession>, val selected: Boolean = true)
+
+    private val _timetableImport = MutableStateFlow<TimetableImportState>(TimetableImportState.Idle)
+    val timetableImport: StateFlow<TimetableImportState> = _timetableImport.asStateFlow()
+
+    fun resetTimetableImport() { _timetableImport.value = TimetableImportState.Idle }
+
+    fun parseTimetable(mimeType: String, base64: String) {
+        if (currentUser.value == null) {
+            _timetableImport.value = TimetableImportState.Failed(getApplication<Application>().getString(R.string.ai_error_sign_in))
+            return
+        }
+        _timetableImport.value = TimetableImportState.Reading
+        viewModelScope.launch {
+            val dayMap = mapOf(
+                "SUNDAY" to Calendar.SUNDAY, "MONDAY" to Calendar.MONDAY, "TUESDAY" to Calendar.TUESDAY,
+                "WEDNESDAY" to Calendar.WEDNESDAY, "THURSDAY" to Calendar.THURSDAY,
+                "FRIDAY" to Calendar.FRIDAY, "SATURDAY" to Calendar.SATURDAY
+            )
+            fun hm(v: String): Pair<Int, Int>? {
+                val p = v.split(":"); if (p.size != 2) return null
+                val h = p[0].toIntOrNull() ?: return null; val m = p[1].toIntOrNull() ?: return null
+                return if (h in 0..23 && m in 0..59) h to m else null
+            }
+            _timetableImport.value = when (val result = repository.parseTimetable(mimeType, base64)) {
+                is NetworkResult.Success -> {
+                    val subjects = result.data.subjects.mapIndexedNotNull { i, s ->
+                        val sessions = s.sessions.mapNotNull { ses ->
+                            val day = dayMap[ses.day.uppercase()] ?: return@mapNotNull null
+                            val (sh, sm) = hm(ses.start) ?: return@mapNotNull null
+                            val (eh, em) = hm(ses.end) ?: return@mapNotNull null
+                            ImportSession(day, sh, sm, eh, em)
+                        }
+                        if (s.name.isBlank() || sessions.isEmpty()) null else ImportSubject(i, s.name.trim(), sessions)
+                    }
+                    if (subjects.isEmpty()) TimetableImportState.Failed(getApplication<Application>().getString(R.string.ai_error_nothing_found))
+                    else TimetableImportState.Review(subjects)
+                }
+                is NetworkResult.Error -> TimetableImportState.Failed(extractServerError(result.message))
+                is NetworkResult.Exception -> TimetableImportState.Failed(result.e.message ?: getApplication<Application>().getString(R.string.ai_error_generic))
+            }
+        }
+    }
+
+    fun toggleImportSubject(key: Int) {
+        val state = _timetableImport.value as? TimetableImportState.Review ?: return
+        _timetableImport.value = state.copy(subjects = state.subjects.map { if (it.key == key) it.copy(selected = !it.selected) else it })
+    }
+
+    fun renameImportSubject(key: Int, name: String) {
+        val state = _timetableImport.value as? TimetableImportState.Review ?: return
+        _timetableImport.value = state.copy(subjects = state.subjects.map { if (it.key == key) it.copy(name = name) else it })
+    }
+
+    fun removeImportSession(key: Int, session: ImportSession) {
+        val state = _timetableImport.value as? TimetableImportState.Review ?: return
+        _timetableImport.value = state.copy(subjects = state.subjects.map {
+            if (it.key == key) it.copy(sessions = it.sessions - session) else it
+        }.filter { it.sessions.isNotEmpty() })
+    }
+
+    /**
+     * Creates the reviewed subjects and their weekly classes. Subjects whose name already exists get the new
+     * classes appended. Any class that overlaps one already in the week is skipped so the schedule stays valid.
+     */
+    fun applyTimetableImport() {
+        val state = _timetableImport.value as? TimetableImportState.Review ?: return
+        val chosen = state.subjects.filter { it.selected && it.name.isNotBlank() }
+        viewModelScope.launch {
+            val palette = listOf("#6366F1", "#0EA5E9", "#10B981", "#F59E0B", "#EF4444", "#EC4899", "#8B5CF6", "#14B8A6", "#F97316", "#84CC16")
+            val existingSubjects = repository.getAllSubjectsLocal().first()
+            val occupied = repository.getAllSchedulesLocal().first().map { weekInterval(it.dayOfWeek, it.startHour, it.startMinute, it.endHour, it.endMinute) }.toMutableList()
+            var created = 0; var classes = 0; var skipped = 0
+
+            chosen.forEachIndexed { index, item ->
+                val accepted = item.sessions.filter { s ->
+                    val iv = weekInterval(s.dayOfWeek, s.startHour, s.startMinute, s.endHour, s.endMinute)
+                    val clash = occupied.any { o -> iv.first < o.second && o.first < iv.second }
+                    if (clash) skipped++ else occupied += iv
+                    !clash
+                }
+                if (accepted.isEmpty()) return@forEachIndexed
+
+                val existing = existingSubjects.firstOrNull { it.name.equals(item.name.trim(), ignoreCase = true) }
+                val subject = existing ?: Subject(
+                    id = UUID.randomUUID().toString(),
+                    name = item.name.trim(),
+                    color = palette[(existingSubjects.size + index) % palette.size],
+                    targetAttendance = 75
+                ).also { repository.addSubject(it); created++ }
+
+                val schedules = accepted.map {
+                    ClassSchedule(
+                        id = UUID.randomUUID().toString(), subjectId = subject.id, dayOfWeek = it.dayOfWeek,
+                        startHour = it.startHour, startMinute = it.startMinute, endHour = it.endHour, endMinute = it.endMinute
+                    )
+                }
+                repository.addSchedules(schedules)
+                schedules.forEach { AlarmScheduler.scheduleClassAlarm(getApplication(), subject, it) }
+                classes += schedules.size
+            }
+            _timetableImport.value = TimetableImportState.Done(created, classes, skipped)
+        }
+    }
+
+    /** Minutes since Sunday 00:00; overnight classes wrap to the next day. */
+    private fun weekInterval(day: Int, sh: Int, sm: Int, eh: Int, em: Int): Pair<Int, Int> {
+        val start = (day - 1) * 1440 + sh * 60 + sm
+        var len = (eh * 60 + em) - (sh * 60 + sm)
+        if (len <= 0) len += 1440
+        return start to start + len
+    }
+
+    private fun extractServerError(raw: String?): String {
+        if (raw.isNullOrBlank()) return getApplication<Application>().getString(R.string.ai_error_generic)
+        return Regex("\"error\"\\s*:\\s*\"([^\"]+)\"").find(raw)?.groupValues?.get(1) ?: raw.take(200)
     }
 
     private suspend fun rescheduleAllAlarms() {

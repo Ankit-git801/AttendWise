@@ -9,7 +9,7 @@ object AttendanceUtils {
      */
     fun calculatePercentage(present: Int, total: Int): Double {
         return if (total > 0) {
-            (present.toDouble() / total) * 100.0
+            present * 100.0 / total // multiply first: 57/100 must be exactly 57.0
         } else {
             0.0
         }

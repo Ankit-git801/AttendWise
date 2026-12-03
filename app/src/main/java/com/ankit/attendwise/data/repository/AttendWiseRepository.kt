@@ -175,7 +175,13 @@ class AttendWiseRepository(
         val subjectsResult = remoteDataSource.getAllSubjects()
         if (subjectsResult !is NetworkResult.Success) return@coroutineScope mapError(subjectsResult)
         
-        val remoteSubjects = subjectsResult.data
+        // Anything still waiting to be deleted on the server must not be re-downloaded.
+        val pendingDeletes = localDataSource.getAllPendingOperations()
+            .filter { it.operation == OperationType.DELETE }
+            .map { it.entityId }
+            .toSet()
+
+        val remoteSubjects = subjectsResult.data.filter { it.id !in pendingDeletes }
         for (rs in remoteSubjects) {
             val local = localDataSource.getSubjectById(rs.id)
             if (local == null || rs.lastUpdated > local.lastUpdated) {
@@ -195,6 +201,7 @@ class AttendWiseRepository(
             val schedulesResult = job.await()
             if (schedulesResult is NetworkResult.Success) {
                 for (rss in schedulesResult.data) {
+                    if (rss.id in pendingDeletes) continue
                     val local = localDataSource.getScheduleById(rss.id)
                     if (local == null || rss.lastUpdated > local.lastUpdated) {
                         localDataSource.insertSchedules(listOf(rss.toDomain()))
@@ -207,6 +214,7 @@ class AttendWiseRepository(
             val attendanceResult = job.await()
             if (attendanceResult is NetworkResult.Success) {
                 for (ra in attendanceResult.data) {
+                    if (ra.id in pendingDeletes) continue
                     val local = localDataSource.getAttendanceRecordById(ra.id)
                     if (local == null || ra.lastUpdated > local.lastUpdated) {
                         localDataSource.insertAttendanceRecord(ra.toDomain())
@@ -314,8 +322,13 @@ class AttendWiseRepository(
         CoroutineScope(Dispatchers.IO).launch {
             try {
                 for (id in recordIdsToClean) {
-                    remoteDataSource.deleteAttendance(id)
                     localDataSource.deletePendingOperationByEntity(id, EntityType.ATTENDANCE)
+                    val del = remoteDataSource.deleteAttendance(id)
+                    val gone = del is NetworkResult.Success || (del is NetworkResult.Error && del.code == 404)
+                    if (!gone) {
+                        // Retry on next sync; otherwise the old record would come back from the server.
+                        localDataSource.insertPendingOperation(PendingOperation(entityType = EntityType.ATTENDANCE, entityId = id, operation = OperationType.DELETE))
+                    }
                 }
                 val result = remoteDataSource.createAttendance(newRecord.toCreateRequest())
                 if (result !is NetworkResult.Success) {
@@ -365,6 +378,10 @@ class AttendWiseRepository(
     suspend fun insertAttendanceRecordsLocal(records: List<AttendanceRecord>) {
         localDataSource.insertAttendanceRecords(records)
     }
+
+    // --- AI TIMETABLE ---
+    suspend fun parseTimetable(mimeType: String, base64: String): NetworkResult<TimetableParseResponse> =
+        remoteDataSource.parseTimetable(TimetableParseRequest(mimeType, base64))
 
     // --- STATISTICS ---
     fun getOverallStatisticsFlowLocal(): Flow<AttendanceStatistics> = localDataSource.getOverallStatisticsFlow()

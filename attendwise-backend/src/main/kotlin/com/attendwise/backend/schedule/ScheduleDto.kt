@@ -10,7 +10,7 @@ data class ScheduleRequest(
     @field:NotBlank(message = "Subject ID is required")
     val subjectId: String,
     
-    @field:Min(0) @field:Max(6)
+    @field:Min(1) @field:Max(7) // java.util.Calendar convention used by the app: Sunday=1 .. Saturday=7
     val dayOfWeek: Int,
     
     @field:Min(0) @field:Max(23)

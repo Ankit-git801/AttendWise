@@ -123,7 +123,7 @@
     <string name="theme_system">System Default</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="about_text">AttendWise v1.0\nCopyright © 2026 Ankit. All rights reserved.</string>
+    <string name="about_text">AttendWise v1.0\nCopyright Â© 2026 Ankit. All rights reserved.</string>
     <string name="dialog_sign_out_title">Sign Out</string>
     <string name="dialog_sign_out_text">Are you sure you want to sign out? Your local data will be cleared, but your cloud backup will remain safe.</string>
     <string name="dialog_auth_signup_title">Create Account</string>
@@ -139,7 +139,7 @@
     <string name="error_wrong_password">Wrong password. Please try again.</string>
     <string name="error_user_not_found">No account found with this email.</string>
     <string name="error_auth_failed">Authentication failed</string>
-    <string name="backup_status_syncing">Syncing with cloud…</string>
+    <string name="backup_status_syncing">Syncing with cloudâ€¦</string>
     <string name="backup_status_account">Account: %1$s. Data is automatically synced with the cloud.</string>
     <string name="backup_status_no_account">Connect an account to backup your data across devices.</string>
     <string name="action_connect_account">Connect Account</string>
@@ -229,4 +229,29 @@
     <string name="perm_notifications_rationale_text">Allow notifications to receive class reminders and mark your attendance directly from your lock screen or notification shade.</string>
     <string name="perm_exact_alarm_title">Permission Required</string>
     <string name="perm_exact_alarm_text">This app needs permission to set precise alarms for class reminders. Please enable \'Alarms &amp; reminders\' in the settings.</string>
+
+    <!-- AI timetable import -->
+    <string name="ai_import_title">AI Timetable Import</string>
+    <string name="ai_import_entry">Import timetable with AI</string>
+    <string name="ai_import_entry_subtitle">Upload a photo or PDF and build your whole week</string>
+    <string name="ai_import_headline">Build your week in seconds</string>
+    <string name="ai_import_body">Upload a photo, screenshot or PDF of your weekly timetable. AI reads every class, you review it, and AttendWise sets up all subjects and reminders.</string>
+    <string name="ai_import_pick">Upload timetable</string>
+    <string name="ai_import_tips">Tips: keep the whole grid in frame, avoid glare, and make sure day names and times are visible.</string>
+    <string name="ai_import_reading">Reading your timetableâ€¦</string>
+    <string name="ai_import_reading_sub">This can take up to a minute the first time.</string>
+    <string name="ai_import_review_title">Review what AI found</string>
+    <string name="ai_import_review_sub">Untick anything wrong, rename subjects, or remove single classes before saving.</string>
+    <string name="ai_import_apply">Create %1$d subjects</string>
+    <string name="ai_import_try_again">Try another file</string>
+    <string name="ai_import_done_title">Your week is ready</string>
+    <string name="ai_import_done_body">Added %1$d new subjects and %2$d weekly classes.</string>
+    <string name="ai_import_done_skipped">%1$d classes were skipped because they overlap classes you already have.</string>
+    <string name="ai_import_view_week">View weekly schedule</string>
+    <string name="ai_import_manual">Prefer typing? Add subjects manually</string>
+    <string name="ai_error_sign_in">Sign in from Settings to use AI import. Your timetable is read securely on the AttendWise server.</string>
+    <string name="ai_error_nothing_found">Couldn\'t find any classes in that file. Try a clearer photo.</string>
+    <string name="ai_error_generic">Something went wrong. Please try again.</string>
+    <string name="ai_error_file">Couldn\'t open that file.</string>
+    <string name="ai_error_too_large">That PDF is too large. Please use one under 10 MB.</string>
 </resources>

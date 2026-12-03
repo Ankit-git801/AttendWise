@@ -44,8 +44,8 @@ data class UiClassSchedule(
 )
 
 val predefinedColors = listOf(
-    "#FF9800", "#FFB74D", "#E91E63", "#F06292", "#9C27B0",
-    "#BA68C8", "#2196F3", "#64B5F6", "#4CAF50", "#81C784"
+    "#6366F1", "#0EA5E9", "#10B981", "#F59E0B", "#EF4444",
+    "#EC4899", "#8B5CF6", "#14B8A6", "#F97316", "#84CC16"
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
