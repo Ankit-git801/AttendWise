@@ -204,7 +204,7 @@ Rules:
                             "items" to mapOf(
                                 "type" to "OBJECT",
                                 "properties" to mapOf(
-                                    "day" to mapOf("type" to "STRING", "enum" to DAYS),
+                                    "day" to mapOf("type" to "STRING", "description" to "MONDAY, TUESDAY, WEDNESDAY, THURSDAY, FRIDAY, SATURDAY or SUNDAY"),
                                     "start" to mapOf("type" to "STRING", "description" to "24h HH:mm"),
                                     "end" to mapOf("type" to "STRING", "description" to "24h HH:mm")
                                 ),
