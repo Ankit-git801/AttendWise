@@ -57,3 +57,7 @@ The codebase has undergone 13 rigorous phases of architectural refinement and st
 
 Copyright © 2026 Ankit. All rights reserved.  
 **Proprietary and Confidential.** Unauthorized copying, modification, or distribution of this software is strictly prohibited.
+
+---
+
+**Author:** [Ankit Kumar Prasad](https://github.com/Ankit-git801)
